@@ -1,0 +1,379 @@
+import { useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { motion } from "framer-motion";
+import {
+  ShoppingBag,
+  Shirt,
+  Phone,
+  Instagram,
+  Facebook,
+  Plus,
+  Minus,
+  Trash2,
+  Upload,
+  CreditCard,
+  IndianRupee,
+  CheckCircle2,
+} from "lucide-react";
+
+// --- Tiny SVG logo ---
+function Logo() {
+  return (
+    <div className="flex items-center gap-2">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" className="text-indigo-600">
+        <path d="M5 6c3-2 11-2 14 0l-2 12c-3 2-7 2-10 0L5 6z" stroke="currentColor" strokeWidth="1.6"/>
+        <path d="M8 5c0 1 1 3 4 3s4-2 4-3" stroke="currentColor" strokeWidth="1.6"/>
+        <path d="M3 19c6-2 12-2 18 0" stroke="currentColor" strokeWidth="1.6"/>
+      </svg>
+      <span className="text-2xl font-extrabold tracking-tight text-indigo-600">PrintDhaga</span>
+    </div>
+  );
+}
+
+// --- Sample catalog ---
+const CATALOG = [
+  {
+    id: "tee-classic",
+    name: "Classic Cotton Tee",
+    desc: "180 GSM, bio-wash, unisex",
+    price: 399,
+    img: "classic",
+    colors: ["Black", "White", "Navy"],
+  },
+  {
+    id: "tee-premium",
+    name: "Premium Oversize Tee",
+    desc: "240 GSM, heavy, street fit",
+    price: 649,
+    img: "oversize",
+    colors: ["Charcoal", "Cream", "Bottle Green"],
+  },
+  {
+    id: "hoodie",
+    name: "Custom Hoodie",
+    desc: "Fleece-lined, winter ready",
+    price: 1199,
+    img: "hoodie",
+    colors: ["Maroon", "Black", "Grey"],
+  },
+  {
+    id: "polo",
+    name: "Corporate Polo",
+    desc: "220 GSM, collar & logo embroidery",
+    price: 749,
+    img: "polo",
+    colors: ["Royal Blue", "White", "Black"],
+  },
+  {
+    id: "kids",
+    name: "Kids Tee",
+    desc: "Soft cotton, bright prints",
+    price: 349,
+    img: "kids",
+    colors: ["Yellow", "Red", "Blue"],
+  },
+  {
+    id: "custom-upload",
+    name: "Your Design Tee",
+    desc: "Upload your artwork — we print",
+    price: 499,
+    img: "upload",
+    colors: ["Any"],
+  },
+];
+
+function Price({ value }: { value: number }) {
+  return (
+    <div className="flex items-center gap-1 font-semibold">
+      <IndianRupee size={16} /> {value}
+    </div>
+  );
+}
+
+function PlaceholderImage({ type }: { type: string }) {
+  // Simple, fast-loading SVG placeholders so you don't need external assets yet
+  const map: Record<string, string> = {
+    classic: "from-indigo-100 to-indigo-200",
+    oversize: "from-purple-100 to-purple-200",
+    hoodie: "from-rose-100 to-rose-200",
+    polo: "from-emerald-100 to-emerald-200",
+    kids: "from-amber-100 to-amber-200",
+    upload: "from-sky-100 to-sky-200",
+  };
+  const grad = map[type] ?? "from-gray-100 to-gray-200";
+  return (
+    <div className={`w-full aspect-square rounded-xl bg-gradient-to-br ${grad} flex items-center justify-center`}> 
+      <Shirt className="opacity-70" size={64} />
+    </div>
+  );
+}
+
+export default function PrintDhaga() {
+  const [cart, setCart] = useState<{ id: string; name: string; price: number; qty: number; color?: string }[]>([]);
+  const [showCart, setShowCart] = useState(false);
+  const [designFile, setDesignFile] = useState<File | null>(null);
+  const [designNote, setDesignNote] = useState("");
+
+  const addToCart = (item: { id: string; name: string; price: number; color?: string }) => {
+    setCart((prev) => {
+      const idx = prev.findIndex((p) => p.id === item.id && p.color === item.color);
+      if (idx > -1) {
+        const copy = [...prev];
+        copy[idx] = { ...copy[idx], qty: copy[idx].qty + 1 };
+        return copy;
+      }
+      return [...prev, { ...item, qty: 1 }];
+    });
+    setShowCart(true);
+  };
+
+  const updateQty = (id: string, color?: string, delta = 1) => {
+    setCart((prev) =>
+      prev
+        .map((p) => (p.id === id && p.color === color ? { ...p, qty: Math.max(1, p.qty + delta) } : p))
+        .filter((p) => p.qty > 0)
+    );
+  };
+
+  const removeItem = (id: string, color?: string) => setCart((prev) => prev.filter((p) => !(p.id === id && p.color === color)));
+
+  const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-white to-gray-100 text-gray-900">
+      {/* Header */}
+      <header className="flex items-center justify-between px-6 py-4 shadow-md bg-white sticky top-0 z-50">
+        <Logo />
+        <nav className="hidden md:flex gap-6 text-gray-700 font-medium">
+          <a href="#home" className="hover:text-indigo-600">Home</a>
+          <a href="#shop" className="hover:text-indigo-600">Shop</a>
+          <a href="#custom" className="hover:text-indigo-600">Upload Design</a>
+          <a href="#about" className="hover:text-indigo-600">About</a>
+          <a href="#contact" className="hover:text-indigo-600">Contact</a>
+        </nav>
+        <Button className="bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-2" onClick={() => setShowCart(true)}>
+          <ShoppingBag size={18} /> Cart ({cart.reduce((s, i) => s + i.qty, 0)})
+        </Button>
+      </header>
+
+      {/* Hero */}
+      <section id="home" className="text-center py-20 px-6 bg-indigo-50">
+        <motion.h2 initial={{ opacity: 0, y: -30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }} className="text-5xl font-bold mb-4 text-indigo-700">
+          Custom T-Shirts, Your Design — Our Thread
+        </motion.h2>
+        <p className="text-lg text-gray-700 max-w-2xl mx-auto mb-6">
+          From local Basti orders to pan-India shipping — premium fabric, crisp prints, fair prices.
+        </p>
+        <a href="#shop">
+          <Button size="lg" className="bg-indigo-600 hover:bg-indigo-700 text-white">Shop Now</Button>
+        </a>
+      </section>
+
+      {/* Shop Grid */}
+      <section id="shop" className="py-16 px-6">
+        <h3 className="text-3xl font-bold text-center mb-10 text-indigo-700">Our Featured Prints</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+          {CATALOG.map((p) => (
+            <Card key={p.id} className="shadow-md hover:shadow-lg transition">
+              <CardContent className="p-4 flex flex-col">
+                <PlaceholderImage type={p.img} />
+                <h4 className="font-semibold text-lg mt-4">{p.name}</h4>
+                <p className="text-gray-600">{p.desc}</p>
+                <div className="flex items-center justify-between mt-3">
+                  <Price value={p.price} />
+                  <span className="text-sm text-gray-500">incl. print</span>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {p.colors.map((c) => (
+                    <span key={c} className="px-2 py-1 rounded-full border text-sm text-gray-700">{c}</span>
+                  ))}
+                </div>
+                <div className="mt-4">
+                  <Button className="w-full bg-indigo-600 hover:bg-indigo-700 text-white" onClick={() => addToCart({ id: p.id, name: p.name, price: p.price, color: p.colors[0] })}>
+                    Add to Cart
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      {/* Upload Design */}
+      <section id="custom" className="py-16 px-6 bg-white">
+        <div className="max-w-4xl mx-auto">
+          <h3 className="text-3xl font-bold text-indigo-700 mb-4">Upload Your Design</h3>
+          <p className="text-gray-700 mb-4">PNG/SVG/JPG up to 10 MB. We’ll review placement and share a preview on WhatsApp before printing.</p>
+          <div className="grid sm:grid-cols-3 gap-4 items-start">
+            <div className="sm:col-span-2">
+              <label className="block text-sm font-medium mb-2">Upload artwork</label>
+              <div className="flex items-center gap-3">
+                <Input type="file" accept="image/*" onChange={(e) => setDesignFile(e.target.files?.[0] ?? null)} />
+                <Button variant="secondary"><Upload size={16} className="mr-2"/>Attach</Button>
+              </div>
+              <label className="block text-sm font-medium mt-4 mb-2">Notes (size/placement/quantity)</label>
+              <Textarea rows={4} value={designNote} onChange={(e) => setDesignNote(e.target.value)} placeholder="Front 10cm logo, 30 pcs, Navy color tees (L-10 / XL-15 / XXL-5)"/>
+            </div>
+            <div className="rounded-xl border p-4">
+              <h4 className="font-semibold mb-2">Quick Quote</h4>
+              <div className="text-sm text-gray-600">Base Tee <Price value={399} /> + Print <Price value={100} /> (per pc)</div>
+              <div className="text-sm text-gray-600">Bulk (30+) auto-discount at checkout</div>
+              <Button className="mt-3 w-full" onClick={() => addToCart({ id: "custom-upload", name: "Your Design Tee", price: 499 })}>Add Custom Tee</Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* About */}
+      <section id="about" className="py-16 bg-white px-6">
+        <div className="max-w-4xl mx-auto text-center">
+          <h3 className="text-3xl font-bold text-indigo-700 mb-4">About PrintDhaga</h3>
+          <p className="text-gray-700 leading-relaxed">
+            Based in Basti, Uttar Pradesh, PrintDhaga is your local printwear studio specializing in high-quality, custom T-shirts and apparel.
+            We serve colleges, events, startups, and families. Fast TAT, premium fabric, and honest pricing.
+          </p>
+        </div>
+      </section>
+
+      {/* Contact + Checkout */}
+      <section id="contact" className="py-16 px-6 bg-indigo-50">
+        <div className="max-w-5xl mx-auto grid md:grid-cols-2 gap-10">
+          <div>
+            <h3 className="text-3xl font-bold text-indigo-700 mb-6">Contact</h3>
+            <div className="space-y-3">
+              <a href="tel:+919999999999" className="flex items-center gap-2 text-indigo-700 font-medium hover:underline">
+                <Phone size={18}/> +91 99999 99999
+              </a>
+              <a href="#" className="flex items-center gap-2 text-indigo-700 font-medium hover:underline">
+                <Instagram size={18}/> Instagram
+              </a>
+              <a href="#" className="flex items-center gap-2 text-indigo-700 font-medium hover:underline">
+                <Facebook size={18}/> Facebook
+              </a>
+              <p className="text-sm text-gray-600">Open: Mon–Sat, 10am–7pm IST</p>
+            </div>
+          </div>
+
+          {/* Simple Checkout */}
+          <CheckoutCard cart={cart} total={total} />
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-indigo-700 text-white text-center py-6 mt-10">
+        <p>© {new Date().getFullYear()} PrintDhaga. All rights reserved.</p>
+      </footer>
+
+      {/* Cart Drawer */}
+      {showCart && (
+        <div className="fixed inset-0 z-50">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setShowCart(false)} />
+          <div className="absolute right-0 top-0 h-full w-full sm:w-[420px] bg-white shadow-xl p-5 flex flex-col">
+            <div className="flex items-center justify-between mb-4">
+              <h4 className="text-xl font-bold">Your Cart</h4>
+              <Button variant="ghost" onClick={() => setShowCart(false)}>Close</Button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto divide-y">
+              {cart.length === 0 && <p className="text-gray-600">Cart is empty.</p>}
+              {cart.map((item) => (
+                <div key={`${item.id}-${item.color ?? "_"}`} className="py-3 flex items-center gap-3">
+                  <div className="w-14 h-14 rounded-lg bg-gray-100 flex items-center justify-center">
+                    <Shirt size={28} className="text-gray-500"/>
+                  </div>
+                  <div className="flex-1">
+                    <div className="font-medium">{item.name}</div>
+                    {item.color && <div className="text-xs text-gray-500">{item.color}</div>}
+                    <Price value={item.price} />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button variant="outline" size="icon" onClick={() => updateQty(item.id, item.color, -1)}><Minus size={16}/></Button>
+                    <span className="w-6 text-center">{item.qty}</span>
+                    <Button variant="outline" size="icon" onClick={() => updateQty(item.id, item.color, +1)}><Plus size={16}/></Button>
+                  </div>
+                  <Button variant="ghost" size="icon" onClick={() => removeItem(item.id, item.color)}><Trash2 size={18}/></Button>
+                </div>
+              ))}
+            </div>
+
+            <div className="border-t pt-4">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-gray-600">Subtotal</span>
+                <Price value={total} />
+              </div>
+              <a href="#contact" onClick={() => setShowCart(false)}>
+                <Button className="w-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center gap-2">
+                  <CreditCard size={18}/> Proceed to Checkout
+                </Button>
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CheckoutCard({ cart, total }: { cart: { id: string; name: string; price: number; qty: number }[]; total: number }) {
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [address, setAddress] = useState("");
+  const [method, setMethod] = useState<"UPI" | "COD">("UPI");
+  const [placed, setPlaced] = useState(false);
+
+  const placeOrder = () => {
+    if (!name || !phone || !address || cart.length === 0) return alert("Please fill details and add items to cart.");
+    setPlaced(true);
+  };
+
+  if (placed) {
+    return (
+      <Card className="shadow-md">
+        <CardContent className="p-5 text-center">
+          <CheckCircle2 className="mx-auto mb-2 text-green-600" size={40} />
+          <h4 className="text-xl font-bold mb-1">Order Placed!</h4>
+          <p className="text-gray-600">We will confirm on WhatsApp soon. Order total: <b>₹{total}</b></p>
+          <p className="text-sm text-gray-500 mt-2">(Demo checkout — integrate Razorpay/UPI QR next)</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="shadow-md">
+      <CardContent className="p-5">
+        <h3 className="text-2xl font-semibold mb-3">Checkout</h3>
+        <div className="space-y-3">
+          <div>
+            <label className="block text-sm mb-1">Name</label>
+            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name"/>
+          </div>
+          <div>
+            <label className="block text-sm mb-1">Phone (WhatsApp)</label>
+            <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="e.g. 98765 43210"/>
+          </div>
+          <div>
+            <label className="block text-sm mb-1">Address</label>
+            <Textarea rows={3} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="House no, area, city, pincode"/>
+          </div>
+          <div>
+            <label className="block text-sm mb-1">Payment Method</label>
+            <div className="flex gap-3">
+              <Button variant={method === "UPI" ? "default" : "outline"} onClick={() => setMethod("UPI")}>UPI</Button>
+              <Button variant={method === "COD" ? "default" : "outline"} onClick={() => setMethod("COD")}>Cash on Delivery</Button>
+            </div>
+          </div>
+          <div className="flex items-center justify-between pt-2 border-t">
+            <span className="font-medium">Total</span>
+            <div className="flex items-center gap-1 text-xl font-bold"><IndianRupee size={18}/> {total}</div>
+          </div>
+          <Button className="w-full bg-indigo-600 hover:bg-indigo-700" onClick={placeOrder}>Place Order</Button>
+          <p className="text-xs text-gray-500">Note: This is a demo checkout. For live payments, integrate Razorpay/UPI QR.</p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
